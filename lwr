@@ -1,0 +1,72 @@
+# ==========================================
+# Locally Weighted Regression (LWR) in Colab
+# Upload your own dataset
+# ==========================================
+
+# Step 1: Import libraries
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from google.colab import files
+
+# Step 2: Upload your CSV dataset
+uploaded = files.upload()  # Choose your CSV file from your computer
+
+# Get uploaded file name
+file_name = list(uploaded.keys())[0]
+print("Uploaded file:", file_name)
+
+# Step 3: Load the dataset
+data = pd.read_csv(file_name)
+print("Dataset Shape:", data.shape)
+print("Available columns:", data.columns.tolist())
+data.head()
+
+# Step 4: Select feature(s) and target
+# Change these column names according to your dataset
+# Example: single feature regression
+feature_col = 'Release Year'  # <-- replace with your feature column
+target_col = 'Rating (out of 10)'   # <-- replace with your target column
+
+X = data[[feature_col]].values
+y = data[target_col].values
+
+# Step 5: Define Locally Weighted Regression function
+def lwr_predict(X_train, y_train, X_query, tau=1.0):
+    """
+    Locally Weighted Regression
+    X_train: training features
+    y_train: training labels
+    X_query: points to predict
+    tau: bandwidth parameter
+    """
+    m = X_train.shape[0]
+    y_pred = []
+
+    for x_q in X_query:
+        # Compute weights
+        W = np.exp(-np.sum((X_train - x_q)**2, axis=1) / (2 * tau**2))
+        W = np.diag(W)
+
+        # Compute theta = (X^T W X)^-1 X^T W y
+        X_aug = np.c_[np.ones(m), X_train]  # Add bias term
+        theta = np.linalg.pinv(X_aug.T @ W @ X_aug) @ X_aug.T @ W @ y_train
+        x_q_aug = np.r_[1, x_q]  # Add bias term
+        y_pred.append(x_q_aug @ theta)
+
+    return np.array(y_pred)
+
+# Step 6: Predict using LWR
+X_query = np.linspace(X.min(), X.max(), 200).reshape(-1, 1)
+tau_value = 50000  # Adjust tau to change smoothness
+y_query = lwr_predict(X, y, X_query, tau=tau_value)
+
+# Step 7: Plot results
+plt.scatter(X, y, color='blue', label='Data Points')
+plt.plot(X_query, y_query, color='red', linewidth=2, label='LWR Fit')
+plt.xlabel(feature_col)
+plt.ylabel(target_col)
+plt.title('Locally Weighted Regression')
+plt.legend()
+plt.show()
+Kaggle link-https://www.kaggle.com/datasets/rudrakumargupta/comic-books-dataset-10000-entries
